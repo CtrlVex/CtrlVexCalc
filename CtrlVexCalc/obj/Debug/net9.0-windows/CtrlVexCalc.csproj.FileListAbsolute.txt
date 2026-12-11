@@ -1,0 +1,16 @@
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\bin\Debug\net9.0-windows\CtrlVexCalc.exe
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\bin\Debug\net9.0-windows\CtrlVexCalc.deps.json
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\bin\Debug\net9.0-windows\CtrlVexCalc.runtimeconfig.json
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\bin\Debug\net9.0-windows\CtrlVexCalc.runtimeconfig.dev.json
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\bin\Debug\net9.0-windows\CtrlVexCalc.dll
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\bin\Debug\net9.0-windows\CtrlVexCalc.pdb
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\obj\Debug\net9.0-windows\CtrlVexCalc.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\obj\Debug\net9.0-windows\CtrlVexCalc.AssemblyInfoInputs.cache
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\obj\Debug\net9.0-windows\CtrlVexCalc.AssemblyInfo.cs
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\obj\Debug\net9.0-windows\CtrlVexCalc.csproj.CoreCompileInputs.cache
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\obj\Debug\net9.0-windows\CtrlVexCalc.dll
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\obj\Debug\net9.0-windows\refint\CtrlVexCalc.dll
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\obj\Debug\net9.0-windows\CtrlVexCalc.pdb
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\obj\Debug\net9.0-windows\CtrlVexCalc.genruntimeconfig.cache
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\obj\Debug\net9.0-windows\ref\CtrlVexCalc.dll
+C:\Users\okul\source\repos\CtrlVexCalc\CtrlVexCalc\obj\Debug\net9.0-windows\CtrlVexC.8853EAE9.Up2Date
