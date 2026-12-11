@@ -7,6 +7,7 @@
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>disable</ImplicitUsings>
 		<RootNamespace>CtrlVexCalc</RootNamespace>
+		<ApplicationIcon>app.ico</ApplicationIcon>
 	</PropertyGroup>
 
 </Project>
