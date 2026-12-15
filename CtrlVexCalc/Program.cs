@@ -17,7 +17,7 @@ namespace CtrlVexCalc
     {
         public bool Bilimsel { get; set; } = false;
         public bool Derece { get; set; } = true;
-        public int EkranYukseklik { get; set; } = 170;   // Sonuç ekranının yüksekliği (sürükleyerek değişir)
+        public int SonucYuksekligi { get; set; } = 136;   // Sonuç ekranının yüksekliği (sürükleyerek değişir)
         public int YaziBoyutu { get; set; } = 2;          // 1 küçük, 2 orta, 3 büyük, 4 çok büyük
         public int VurguRenk { get; set; } = Color.FromArgb(255, 149, 0).ToArgb();
 
@@ -156,19 +156,21 @@ namespace CtrlVexCalc
             if (Width < 6 || Height < 6) return;
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
-            var r = new RectangleF(1, 1, Width - 3, Height - 4);
+            float k = DeviceDpi / 96f;
+            float yaricap = Yaricap * k;
+            var r = new RectangleF(1, 1, Width - 3, Height - 2 - 2 * k);
 
             // Gölge
-            using (var golgeYol = Renk.Yuvarlak(new RectangleF(r.X, r.Y + 2.5f, r.Width, r.Height), Yaricap))
+            using (var golgeYol = Renk.Yuvarlak(new RectangleF(r.X, r.Y + 2.5f * k, r.Width, r.Height), yaricap))
             using (var golge = new SolidBrush(Color.FromArgb(90, 0, 0, 0)))
                 g.FillPath(golge, golgeYol);
 
             // Basılıyken 1 px aşağı insin
-            var gr = new RectangleF(r.X, r.Y + (basili ? 1.5f : 0), r.Width, r.Height);
+            var gr = new RectangleF(r.X, r.Y + (basili ? 1.5f * k : 0), r.Width, r.Height);
             Color c = Renk.Karistir(Taban, Renk.Ton(Taban, 30), Math.Max(hover, flas));
             if (basili) c = Renk.Ton(Taban, -22);
 
-            using var yol = Renk.Yuvarlak(gr, Yaricap);
+            using var yol = Renk.Yuvarlak(gr, yaricap);
             using (Brush firca = Gradyan
                        ? new LinearGradientBrush(gr, Renk.Ton(c, 25), Renk.Ton(c, -25), 90f)
                        : new LinearGradientBrush(gr, Renk.Ton(c, 8), Renk.Ton(c, -6), 90f))
@@ -197,6 +199,79 @@ namespace CtrlVexCalc
         {
             if (disposing) zaman.Dispose();
             base.Dispose(disposing);
+        }
+    }
+
+    // Odak almayan ayırıcı: tıklayınca etrafında kesikli odak çizgisi çıkmaz
+    class SessizBolme : SplitContainer
+    {
+        public SessizBolme()
+        {
+            SetStyle(ControlStyles.Selectable, false);
+            TabStop = false;
+        }
+    }
+
+    // ================= İFADE SATIRI (sayı · işlem · sayı yan yana, farklı renklerde) =================
+    class SatirCizici : Control
+    {
+        public List<(string Metin, Color Renk)> Parcalar = new();
+        public float MaksPunto = 32;
+
+        public SatirCizici()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.Selectable, false);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.Clear(Parent?.BackColor ?? BackColor);
+            if (Parcalar.Count == 0) return;
+
+            float k = DeviceDpi / 96f;
+            int sag = (int)(14 * k);
+            int sigan = Width - sag - (int)(8 * k);
+            var bicim = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
+            var sonsuz = new Size(int.MaxValue, int.MaxValue);
+
+            // Hepsi satıra sığana kadar yazıyı küçült
+            float boyut = MaksPunto;
+            Font f = new Font("Segoe UI Semibold", boyut);
+            int toplam = Olc(g, f, sonsuz, bicim);
+            while (toplam > sigan && boyut > 12)
+            {
+                f.Dispose();
+                boyut -= 1.5f;
+                f = new Font("Segoe UI Semibold", boyut);
+                toplam = Olc(g, f, sonsuz, bicim);
+            }
+
+            int bosluk = (int)(f.Height * 0.25f);
+            int x = Width - sag - toplam;
+            int y = (Height - f.Height) / 2;
+            foreach (var (metin, renk) in Parcalar)
+            {
+                var boy = TextRenderer.MeasureText(g, metin, f, sonsuz, bicim);
+                TextRenderer.DrawText(g, metin, f, new Point(x, y), renk, bicim);
+                x += boy.Width + bosluk;
+            }
+            f.Dispose();
+        }
+
+        // Parçaların toplam genişliği (aralarındaki boşluklarla birlikte)
+        private int Olc(Graphics g, Font f, Size sonsuz, TextFormatFlags bicim)
+        {
+            int bosluk = (int)(f.Height * 0.25f);
+            int toplam = 0;
+            for (int i = 0; i < Parcalar.Count; i++)
+            {
+                toplam += TextRenderer.MeasureText(g, Parcalar[i].Metin, f, sonsuz, bicim).Width;
+                if (i < Parcalar.Count - 1) toplam += bosluk;
+            }
+            return toplam;
         }
     }
 
@@ -286,7 +361,7 @@ namespace CtrlVexCalc
             ("Sarı",     Color.FromArgb(255, 204, 0)),
         };
 
-        const int UstBarH = 44, TusH = 280, BilimH = 165, AyiriciH = 8, EkranMin = 120, GecmisMin = 40;
+        const int UstBarH = 44, TusH = 280, BilimH = 165, AyiriciH = 8, EkranMin = 130, GecmisMin = 40;
 
         private readonly Ayarlar ayarlar = Ayarlar.Yukle();
         private readonly CultureInfo tr = new CultureInfo("tr-TR");
@@ -295,7 +370,8 @@ namespace CtrlVexCalc
         private readonly List<(ModernTus Tus, string Tur)> tumTuslar = new();
         private readonly Dictionary<string, ModernTus> tusHaritasi = new();
 
-        private Label ekran = null!, islemEtiketi = null!, onizleme = null!;
+        private SatirCizici ekran = null!;
+        private Label islemEtiketi = null!, onizleme = null!;
         private Label standartYazi = null!, bilimselYazi = null!, aciYazi = null!;
         private ModAnahtari anahtar = null!;
         private SplitContainer bolme = null!;
@@ -311,15 +387,26 @@ namespace CtrlVexCalc
         private string? bekleyenIslem = null;   // + − × ÷ ^
         private bool yeniSayiBasla = true;
         private bool operandVar = false;
+        private bool silmeModu = false;   // İşlem silindikten sonra ilk sayı küçük satırda da görünür kalsın
         private string? hataMesaji = null;
 
         private record GecmisKaydi(string Ifade, double Sonuc);
 
         private Color Vurgu => Color.FromArgb(ayarlar.VurguRenk);
 
+        // ---- Ekran ölçeği (%100 = 1, %125 = 1,25, %150 = 1,5 ...) ----
+        private float dpiOlcek = 1f;
+        private int S(int piksel) => (int)Math.Round(piksel * dpiOlcek);
+
         public Form1()
         {
+            dpiOlcek = DeviceDpi / 96f;
+
+            // Pencere ve görev çubuğu simgesi: .exe'ye gömülü ikonu kullan
+            try { Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!); } catch { }
+
             ArayuzuOlustur();
+            if (dpiOlcek != 1f) KontrolleriOlcekle(this);
             MenuOlustur();
             TemaUygula();
         }
@@ -332,14 +419,14 @@ namespace CtrlVexCalc
             anahtar.AnindaAyarla(ayarlar.Bilimsel);
             ModYazilariGuncelle();
 
-            ClientSize = new Size(340, UstBarH + ayarlar.EkranYukseklik + AyiriciH + 210 + TusH + (ayarlar.Bilimsel ? BilimH : 0));
+            ClientSize = new Size(S(340), S(UstBarH + ayarlar.SonucYuksekligi + AyiriciH + 210 + TusH + (ayarlar.Bilimsel ? BilimH : 0)));
             try
             {
-                bolme.Panel1MinSize = GecmisMin;
-                bolme.Panel2MinSize = EkranMin;
-                int enFazla = Math.Max(GecmisMin, bolme.Height - EkranMin - bolme.SplitterWidth);
-                bolme.SplitterDistance = Math.Clamp(bolme.Height - ayarlar.EkranYukseklik - bolme.SplitterWidth,
-                    GecmisMin, enFazla);
+                bolme.Panel1MinSize = S(GecmisMin);
+                bolme.Panel2MinSize = S(EkranMin);
+                int enFazla = Math.Max(S(GecmisMin), bolme.Height - S(EkranMin) - bolme.SplitterWidth);
+                bolme.SplitterDistance = Math.Clamp(bolme.Height - S(ayarlar.SonucYuksekligi) - bolme.SplitterWidth,
+                    S(GecmisMin), enFazla);
             }
             catch { }
             MinimumBoyutAyarla();
@@ -419,7 +506,7 @@ namespace CtrlVexCalc
             ustBar.Controls.Add(ayarBtn);
 
             // --- Geçmiş (üst) + sonuç ekranı (alt), aradaki çizgi sürüklenebilir ---
-            bolme = new SplitContainer
+            bolme = new SessizBolme
             {
                 Dock = DockStyle.Fill,
                 Orientation = Orientation.Horizontal,
@@ -433,10 +520,13 @@ namespace CtrlVexCalc
             bolme.Paint += AyiriciCiz;
             bolme.SplitterMoved += (s, e) =>
             {
-                ayarlar.EkranYukseklik = bolme.Panel2.Height;
+                ayarlar.SonucYuksekligi = (int)Math.Round(bolme.Panel2.Height / dpiOlcek);
                 ayarlar.Kaydet();
                 EkranYaz();
+                OdagiKaldir();
             };
+            // Ayırıcı odak alınca etrafında kesikli çizgi çiziliyor; odağı geçmiş listesine aktar
+            bolme.Enter += (s, e) => BeginInvoke(new Action(OdagiKaldir));
             bolme.Panel2.Resize += (s, e) => EkranYaz();
 
             // Sonuç ekranı içeriği
@@ -449,22 +539,17 @@ namespace CtrlVexCalc
                 ForeColor = AcikGri,
                 Padding = new Padding(0, 4, 14, 0)
             };
+            islemEtiketi.Visible = false;   // Sadece biten işlemin metnini ("45 ÷ 5 =") tutar, ekranda küçük satırda çizilir
             onizleme = new Label
             {
-                Dock = DockStyle.Bottom,
-                Height = 36,
+                Dock = DockStyle.Top,
+                Height = 60,
                 TextAlign = ContentAlignment.MiddleRight,
-                Font = new Font("Segoe UI Semibold", 16),
-                Padding = new Padding(0, 0, 14, 4)
+                Font = new Font("Segoe UI Semibold", 28),
+                Padding = new Padding(0, 0, 14, 0)
             };
-            ekran = new Label
-            {
-                Dock = DockStyle.Fill,
-                TextAlign = ContentAlignment.MiddleRight,
-                Font = new Font("Segoe UI Semibold", 40),
-                ForeColor = Color.White,
-                Padding = new Padding(0, 0, 10, 0)
-            };
+            ekran = new SatirCizici { Dock = DockStyle.Top, Height = 60 };
+            // Dock.Top'ta son eklenen en üstte durur: üstten alta işlem notu, sonuç, girilen ifade
             bolme.Panel2.Controls.Add(ekran);
             bolme.Panel2.Controls.Add(onizleme);
             bolme.Panel2.Controls.Add(islemEtiketi);
@@ -505,7 +590,7 @@ namespace CtrlVexCalc
                 ForeColor = Color.White,
                 BorderStyle = BorderStyle.None,
                 DrawMode = DrawMode.OwnerDrawFixed,
-                ItemHeight = 46,
+                ItemHeight = S(46),
                 IntegralHeight = false,
                 TabStop = false
             };
@@ -616,7 +701,6 @@ namespace CtrlVexCalc
             }
             anahtar.Vurgu = v;
             anahtar.Invalidate();
-            onizleme.ForeColor = v;
             ModYazilariGuncelle();
             gecmisListesi.Invalidate();
             EkranYaz();
@@ -639,7 +723,7 @@ namespace CtrlVexCalc
             MinimumSize = Size.Empty;
             bilimselTablo.Visible = ayarlar.Bilimsel;
             if (WindowState == FormWindowState.Normal)
-                Height += ayarlar.Bilimsel ? BilimH : -BilimH;
+                Height += ayarlar.Bilimsel ? S(BilimH) : -S(BilimH);
 
             ModYazilariGuncelle();
             MinimumBoyutAyarla();
@@ -648,9 +732,51 @@ namespace CtrlVexCalc
         private void MinimumBoyutAyarla()
         {
             int kenarlar = Height - ClientSize.Height;
-            MinimumSize = new Size(320, kenarlar + UstBarH + EkranMin + AyiriciH + GecmisMin + TusH
-                                        + (ayarlar.Bilimsel ? BilimH : 0));
+            MinimumSize = new Size(S(320), kenarlar + S(UstBarH + EkranMin + AyiriciH + GecmisMin + TusH
+                                        + (ayarlar.Bilimsel ? BilimH : 0)));
         }
+
+        private void OdagiKaldir()
+        {
+            if (gecmisListesi.CanFocus) gecmisListesi.Focus();
+        }
+
+        // Tüm kontrollerin piksel değerlerini (yükseklik, genişlik, boşluklar) ekran ölçeğine göre büyütür.
+        // Yazı tipleri punto cinsinden olduğu için Windows onları zaten kendisi ölçekliyor.
+        private void KontrolleriOlcekle(Control ust)
+        {
+            foreach (Control c in ust.Controls)
+            {
+                c.Margin = OlcekPadding(c.Margin);
+                c.Padding = OlcekPadding(c.Padding);
+
+                switch (c.Dock)
+                {
+                    case DockStyle.Top:
+                    case DockStyle.Bottom:
+                        c.Height = S(c.Height); break;
+                    case DockStyle.Left:
+                    case DockStyle.Right:
+                        c.Width = S(c.Width); break;
+                    case DockStyle.None:
+                        if (!c.AutoSize) c.Size = new Size(S(c.Width), S(c.Height));
+                        break;
+                }
+
+                if (c is SplitContainer sc)
+                {
+                    sc.SplitterWidth = S(sc.SplitterWidth);
+                    KontrolleriOlcekle(sc.Panel1);
+                    KontrolleriOlcekle(sc.Panel2);
+                }
+                else
+                {
+                    KontrolleriOlcekle(c);
+                }
+            }
+        }
+
+        private Padding OlcekPadding(Padding p) => new Padding(S(p.Left), S(p.Top), S(p.Right), S(p.Bottom));
 
         // =============== AYARLAR MENÜSÜ ===============
         private void MenuOlustur()
@@ -739,6 +865,8 @@ namespace CtrlVexCalc
         private void TusaBasildi(string t)
         {
             hataMesaji = null;
+            if (t != "⌫") silmeModu = false;
+            if ((t.Length == 1 && char.IsDigit(t[0]) || t == ",") && bekleyenIslem == null) islemEtiketi.Text = "";
 
             if (t.Length == 1 && char.IsDigit(t[0])) RakamEkle(t);
             else
@@ -758,7 +886,6 @@ namespace CtrlVexCalc
                     default: TekliIslem(t); break;   // √ x² 1/x sin cos tan log ln n!
                 }
             }
-            OnizlemeGuncelle();
             EkranYaz();
         }
 
@@ -791,11 +918,40 @@ namespace CtrlVexCalc
             operandVar = true;
         }
 
+        // ⌫: önce yazılan sayıyı, sonra işlemi, sonra önceki sayıyı sırayla siler
         private void GeriSil()
         {
-            if (yeniSayiBasla) return;
-            string s = girdi[..^1];
-            girdi = (s == "" || s == "-") ? "0" : s;
+            bool islemBekliyor = birinciSayi.HasValue && bekleyenIslem != null;
+
+            if (operandVar)
+            {
+                string kalan = yeniSayiBasla ? "" : girdi[..^1];   // Sonuç/fonksiyon değeri tek seferde silinir
+                if (kalan == "" || kalan == "-")
+                {
+                    // Sayı tamamen silindi; işlem varsa ekranda önceki sayı kalır, sıradaki ⌫ işlemi siler
+                    girdi = islemBekliyor ? Ham(birinciSayi!.Value) : "0";
+                    operandVar = false;
+                    yeniSayiBasla = true;
+                    silmeModu = false;
+                }
+                else
+                {
+                    girdi = kalan;
+                }
+                return;
+            }
+
+            if (islemBekliyor)
+            {
+                // İşlemi sil: önceki sayı tekrar düzenlenebilir olsun
+                girdi = Ham(birinciSayi!.Value);
+                birinciSayi = null;
+                bekleyenIslem = null;
+                yeniSayiBasla = false;
+                operandVar = true;   // Önceki sayı artık yazılmakta olan sayı: ⌫ rakamlarını tek tek silsin
+                silmeModu = true;
+                islemEtiketi.Text = "";
+            }
         }
 
         private void IsaretDegistir()
@@ -844,7 +1000,7 @@ namespace CtrlVexCalc
             bekleyenIslem = op;
             yeniSayiBasla = true;
             operandVar = false;
-            islemEtiketi.Text = Bicimle(birinciSayi.Value) + " " + op;
+            islemEtiketi.Text = "";   // İşlem artık ana satırda "18.454 × 45" şeklinde gösteriliyor
         }
 
         private void Esittir()
@@ -905,7 +1061,7 @@ namespace CtrlVexCalc
             }
             else
             {
-                islemEtiketi.Text = $"{Bicimle(birinciSayi!.Value)} {bekleyenIslem} {ifade}";
+                islemEtiketi.Text = ifade;
             }
         }
 
@@ -938,20 +1094,6 @@ namespace CtrlVexCalc
             return false;
         }
 
-        // =============== ÖNİZLEME ===============
-        private void OnizlemeGuncelle()
-        {
-            if (birinciSayi.HasValue && bekleyenIslem != null && operandVar)
-            {
-                double s = Uygula(birinciSayi.Value, bekleyenIslem, Mevcut());
-                onizleme.Text = Gecerli(s) ? "= " + Bicimle(s) : "= Tanımsız";
-            }
-            else
-            {
-                onizleme.Text = "";
-            }
-        }
-
         // =============== GEÇMİŞ ===============
         private void GecmiseEkle(string ifade, double sonuc)
         {
@@ -969,8 +1111,8 @@ namespace CtrlVexCalc
                 e.Graphics.FillRectangle(firca, e.Bounds);
 
             var bicim = TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis;
-            var ust = new Rectangle(e.Bounds.X, e.Bounds.Y + 3, e.Bounds.Width - 14, 18);
-            var alt = new Rectangle(e.Bounds.X, e.Bounds.Y + 20, e.Bounds.Width - 14, 24);
+            var ust = new Rectangle(e.Bounds.X, e.Bounds.Y + S(3), e.Bounds.Width - S(14), S(18));
+            var alt = new Rectangle(e.Bounds.X, e.Bounds.Y + S(20), e.Bounds.Width - S(14), S(24));
 
             TextRenderer.DrawText(e.Graphics, k.Ifade, gecmisKucukFont, ust, AcikGri, bicim);
             TextRenderer.DrawText(e.Graphics, Bicimle(k.Sonuc), gecmisBuyukFont, alt, secili ? Vurgu : Color.White, bicim);
@@ -983,7 +1125,6 @@ namespace CtrlVexCalc
                 hataMesaji = null;
                 Goster(k.Sonuc);
                 operandVar = true;
-                OnizlemeGuncelle();
                 EkranYaz();
             }
         }
@@ -1023,22 +1164,55 @@ namespace CtrlVexCalc
 
         private float Olcek => ayarlar.YaziBoyutu switch { 1 => 0.8f, 3 => 1.2f, 4 => 1.4f, _ => 1f };
 
-        // Ana sayıyı ve önizlemeyi yazar; yazı boyutlarını seçilen ölçeğe ve ekrana sığacak şekilde ayarlar
+        // Üstte büyük sonuç (örn. 9), altında küçük ifade (örn. 45 ÷ 5) gösterir
         private void EkranYaz()
         {
             if (ekran == null) return;
-            string metin = hataMesaji ?? Formatla(girdi);
-            ekran.Text = metin;
+            string giris = hataMesaji ?? Formatla(girdi);
+            var gri = Color.FromArgb(160, 160, 160);
 
-            // Önizleme (= sonuç)
-            float onizlemeBoyut = 22 * Olcek;
-            int onizlemeYukseklik = (int)(onizlemeBoyut * 2.1f);
-            if (onizleme.Height != onizlemeYukseklik) onizleme.Height = onizlemeYukseklik;
-            onizleme.Font = SigdirFont(onizleme.Text, onizlemeBoyut, onizleme.Width - 28, onizleme.Font);
+            string buyuk = giris;
+            Color buyukRenk = Color.White;
+            var parcalar = new List<(string, Color)>();
 
-            // Ana sayı
-            float anaBoyut = Math.Clamp(ekran.Height * 0.42f, 20, 44) * Olcek;
-            ekran.Font = SigdirFont(metin, anaBoyut, ekran.Width - 24, ekran.Font);
+            bool bekliyor = hataMesaji == null && birinciSayi.HasValue && bekleyenIslem != null;
+            if (bekliyor)
+            {
+                parcalar.Add((Bicimle(birinciSayi!.Value), gri));
+                parcalar.Add((bekleyenIslem!, Vurgu));
+                if (operandVar)
+                {
+                    parcalar.Add((giris, Color.FromArgb(210, 210, 210)));
+                    double sonuc = Uygula(birinciSayi.Value, bekleyenIslem, Mevcut());
+                    buyuk = Gecerli(sonuc) ? Bicimle(sonuc) : "Tanımsız";
+                    buyukRenk = Vurgu;   // Henüz hesaplanmamış canlı sonuç tema renginde
+                }
+            }
+            else if (silmeModu && operandVar)
+            {
+                parcalar.Add((giris, Color.FromArgb(210, 210, 210)));   // İşlem silindi: ilk sayı satırda kalır
+            }
+            else if (islemEtiketi.Text != "")
+            {
+                parcalar.Add((islemEtiketi.Text, gri));   // Biten işlem: "45 ÷ 5 ="
+            }
+
+            // Büyük satır 1 birim, küçük satır yarısı kadar; ikisi kullanılabilir yüksekliğe sığmalı
+            int bos = bolme.Panel2.ClientSize.Height - S(10);
+            float buyukPunto = Math.Max(18f, Math.Min(42f * Olcek, bos / (3f * dpiOlcek)));
+            float kucukPunto = buyukPunto * 0.5f;
+            int buyukH = (int)(buyukPunto * 2f * dpiOlcek);
+            int kucukH = (int)(kucukPunto * 2f * dpiOlcek);
+
+            onizleme.Text = buyuk;
+            onizleme.ForeColor = buyukRenk;
+            if (onizleme.Height != buyukH) onizleme.Height = buyukH;
+            onizleme.Font = SigdirFont(buyuk, buyukPunto, onizleme.Width - S(28), onizleme.Font);
+
+            ekran.MaksPunto = kucukPunto;
+            ekran.Parcalar = parcalar;
+            if (ekran.Height != kucukH) ekran.Height = kucukH;
+            ekran.Invalidate();
         }
 
         // Metin genişliğe sığana kadar yazıyı küçültür
@@ -1075,7 +1249,7 @@ namespace CtrlVexCalc
             {
                 case Keys.Enter: KlavyedenBas("="); return true;
                 case Keys.Back: KlavyedenBas("⌫"); return true;
-                case Keys.Escape: KlavyedenBas("C"); return true;
+                case Keys.Delete: KlavyedenBas("C"); return true;
             }
             return base.ProcessCmdKey(ref msg, keyData);
         }
