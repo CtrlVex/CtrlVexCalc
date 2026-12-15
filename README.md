@@ -55,10 +55,12 @@
 | `,` veya `.` | Ondalık virgül |
 | `+` `-` `*` `/` | Dört işlem |
 | `^` | Üs alma (xʸ) |
+| `(` `)` | Parantez |
 | `%` | Yüzde |
+| `Ctrl+C` / `Ctrl+V` | Sonucu kopyala / sayı yapıştır |
 | `Enter` veya `=` | Sonuç |
-| `Backspace` | Son rakamı sil |
-| `Esc` | Temizle |
+| `Backspace` | Adım adım sil (rakam, işlem, önceki sayı) |
+| `Delete` | Temizle |
 
 ### Kaynaktan derleme
 
